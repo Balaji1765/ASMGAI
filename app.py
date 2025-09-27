@@ -1,13 +1,9 @@
-from dotenv import load_dotenv
-load_dotenv()  # Load environment variables
-
 import streamlit as st
 import pyodbc as po
-import os
 import google.generativeai as genai
 
-# Configure Google Gemini API Key
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+# Configure Google Gemini API Key using Streamlit secrets
+genai.configure(api_key=st.secrets["GOOGLE_API_KEY"])
 
 # Function to get Gemini response
 def get_gemini_response(question, prompt):
@@ -15,16 +11,16 @@ def get_gemini_response(question, prompt):
     response = model.generate_content([prompt[0], question])
     return response.text
 
-# Function to read SQL query
+# Function to read SQL query using Streamlit secrets
 def read_sql_query(query):
-    # Connection variables (replace with your Windows machine & DB)
-    server = r'LAPTOP-KOQN8K3Q'  # your SQL Server instance name
-    database = 'ASMGGAI'          # your database name
+    server = st.secrets["HOST"]
+    database = st.secrets["DATABASE"]
+    trusted_connection = st.secrets["TRUSTED_CONNECTION"]
 
     try:
         cnxn = po.connect(
             f'DRIVER={{ODBC Driver 17 for SQL Server}};'
-            f'SERVER={server};DATABASE={database};Trusted_Connection=yes;'
+            f'SERVER={server};DATABASE={database};Trusted_Connection={trusted_connection};'
         )
         st.success(f"Connected to the database {database} successfully!")
         cursor = cnxn.cursor()
@@ -57,10 +53,12 @@ prompt = [
     - 'Show all tickets for a user' => 
       SELECT * FROM Tickets WHERE UserID=1;
 
+    - 'How many tickets are open?' => 
+      SELECT COUNT(*) FROM Tickets WHERE Status='Open';
+
     SQL code should not include ``` and should not include the word 'SQL'.
     """
 ]
-
 
 # Streamlit App
 st.set_page_config(page_title="Google Generative AI Gemini + SQL Server")
@@ -85,7 +83,7 @@ if submit and question:
         else:
             st.info("No results found or failed to execute query.")
 
-# Sidebar (optional)
+# Sidebar
 with st.sidebar:
     st.subheader("Database Settings (Windows Auth)")
     st.write("This app connects using Windows Authentication (no password needed).")
